@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* ═══ MICROSOFT FABRIC-INSPIRED DESIGN SYSTEM ═══
+   Deep teal/navy base, crisp white text, 
+   cyan/teal accents, subtle gradients, clean geometry */
+:root{
+  /* Core palette */
+  --bg:#0a1628;        /* Deep navy */
+  --bg2:#0d1f3c;       /* Slightly lighter navy */
+  --surf:#112244;      /* Surface cards */
+  --surf2:#162d52;     /* Elevated surface */
+  --border:#1e3a6e;    /* Subtle borders */
+  
+  /* Accent colours */
+  --cyan:#00c8d4;      /* Primary accent - Fabric teal */
+  --blue:#2d7dd2;      /* Secondary - azure blue */
+  --green:#00b4a0;     /* Tertiary - teal green */
+  --amber:#f5a623;     /* Warm accent */
+  --red:#e65400;       /* BHP orange (kept for brand) */
+  
+  /* Quadrant colours - sophisticated, not jarring */
+  --plan:#1a5fb4;      /* Deep blue */
+  --do:#0d7a6e;        /* Deep teal */  
+  --check:#4a3580;     /* Deep purple */
+  --act:#7a3b1e;       /* Deep rust */
+  
+  /* Quadrant tints */
+  --plan-t:#5ba3f5;
+  --do-t:#2dd4bf;
+  --check-t:#a78bfa;
+  --act-t:#fb923c;
+  
+  --txt:#f0f4ff;
+  --txt2:#8ba3c4;
+  --mut:#2a3d5e;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{width:100%;height:100%;background:var(--bg);overflow:hidden;touch-action:none;}
+body{font-family:'Inter',sans-serif;user-select:none;}
+
+/* ─── Ambient ─── */
+#amb{position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 70% 50% at 15% 25%,rgba(0,200,212,.04) 0%,transparent 55%),
+    radial-gradient(ellipse 60% 60% at 85% 75%,rgba(45,125,210,.04) 0%,transparent 50%),
+    radial-gradient(ellipse 100% 100% at 50% 50%,rgba(10,22,40,1) 30%,var(--bg) 100%);}
+
+/* ─── Header ─── */
+#hdr{position:fixed;top:0;left:0;right:0;z-index:500;padding:8px 16px 7px;text-align:center;
+  background:linear-gradient(180deg,rgba(10,22,40,.99),rgba(10,22,40,.88));
+  border-bottom:1px solid rgba(0,200,212,.15);backdrop-filter:blur(20px);}
+#hdr .ey{font-family:'DM Mono',monospace;font-size:7px;letter-spacing:3px;color:var(--cyan);opacity:.7;text-transform:uppercase;}
+#hdr h1{font-family:'Inter',sans-serif;font-size:clamp(11px,1.8vw,16px);font-weight:600;letter-spacing:1px;color:var(--txt);}
+
+/* ─── 3D Scene ─── */
+#scene{position:fixed;inset:0;z-index:1;perspective:1200px;perspective-origin:50% 50%;touch-action:none;cursor:grab;}
+#scene:active{cursor:grabbing;}
+#stage{position:absolute;left:50%;top:50%;transform-style:preserve-3d;width:0;height:0;will-change:transform;}
+
+/* ─── Disc wrapper ─── */
+.dw{position:absolute;transform-style:preserve-3d;transition:opacity .6s ease;will-change:transform;}
+/* .dw svg properties set directly via JS cssText for full control */
+.dw.front svg{box-shadow:0 0 0 1.5px rgba(0,200,212,.5),0 0 40px rgba(0,200,212,.12),0 20px 80px rgba(0,0,0,.8);}
+.dw.mid   svg{box-shadow:0 8px 30px rgba(0,0,0,.5);}
+.dw.back  svg{box-shadow:0 4px 14px rgba(0,0,0,.4);}
+.dw.front svg{box-shadow:0 0 0 1.5px rgba(0,200,212,.5),0 0 40px rgba(0,200,212,.12),0 20px 80px rgba(0,0,0,.8);}
+.dw.mid   svg{box-shadow:0 8px 30px rgba(0,0,0,.5);}
+.dw.back  svg{box-shadow:0 4px 14px rgba(0,0,0,.4);}
+
+/* disc-back removed */
+
+/* ─── Node lift ─── */
+.node-g{
+  transition:transform .32s cubic-bezier(.22,1,.36,1),filter .32s ease;
+  transform-box:fill-box;transform-origin:center;cursor:pointer;
+}
+.node-g.lifted{
+  transform:scale(1.1);
+  /* No CSS filter — opacity boost only to avoid rasterisation blur in 3D */
+}
+
+/* ─── Toolbar ─── */
+#toolbar{position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:500;
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  background:rgba(13,31,60,.94);border:1px solid rgba(0,200,212,.2);
+  border-radius:18px;padding:7px 4px;backdrop-filter:blur(20px);
+  box-shadow:0 4px 24px rgba(0,0,0,.6);}
+.tbtn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 7px;
+  border-radius:10px;cursor:pointer;font-family:'DM Mono',monospace;font-size:6px;letter-spacing:.8px;
+  color:rgba(255,255,255,.6);border:1px solid transparent;transition:all .18s;width:46px;}
+.tbtn:hover{background:rgba(0,200,212,.1);color:var(--cyan);border-color:rgba(0,200,212,.25);}
+.tbtn:active,.tbtn.act{background:rgba(0,200,212,.2);color:#fff;border-color:rgba(0,200,212,.6);}
+.tbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.tb-sep{width:24px;height:1px;background:rgba(0,200,212,.15);margin:1px 0;}
+#hint{position:fixed;top:50px;left:10px;z-index:500;font-family:'DM Mono',monospace;font-size:7px;
+  letter-spacing:1px;color:rgba(255,255,255,.2);line-height:1.7;pointer-events:none;}
+@media(max-width:700px){#toolbar{display:none;}#hint{display:none;}}
+
+/* ─── Tabs ─── */
+#tabs{position:fixed;bottom:0;left:0;right:0;z-index:500;display:flex;gap:6px;
+  padding:8px 12px 13px;
+  background:linear-gradient(0deg,rgba(10,22,40,.99),rgba(10,22,40,.9));
+  border-top:1px solid rgba(0,200,212,.12);backdrop-filter:blur(18px);}
+@media(min-width:700px){#tabs{padding-right:76px;}}
+.tab{flex:1;text-align:center;padding:9px 6px;border-radius:9px;cursor:pointer;
+  font-family:'DM Mono',monospace;font-size:clamp(7px,1.1vw,10px);letter-spacing:1.2px;
+  text-transform:uppercase;line-height:1.5;border:1px solid rgba(255,255,255,.15);
+  color:rgba(255,255,255,.55);background:rgba(255,255,255,.04);
+  transition:all .25s cubic-bezier(.22,1,.36,1);}
+.tab.on{background:linear-gradient(135deg,rgba(0,200,212,.25),rgba(0,200,212,.1));
+  color:#fff;border-color:rgba(0,200,212,.55);box-shadow:0 0 14px rgba(0,200,212,.15);}
+.tab:active{transform:scale(.94);}
+.tab.bounce{animation:tabBounce .4s cubic-bezier(.22,1,.36,1);}
+@keyframes tabBounce{0%{transform:scale(1)}40%{transform:scale(.93)}70%{transform:scale(1.04)}100%{transform:scale(1)}}
+
+/* ─── Info panel ─── */
+#panel{position:fixed;bottom:72px;left:10px;right:10px;max-height:52vh;overflow-y:auto;
+  background:rgba(13,31,60,.97);border:1px solid rgba(0,200,212,.2);border-radius:14px;
+  padding:16px;opacity:0;pointer-events:none;
+  transition:opacity .28s cubic-bezier(.22,1,.36,1),transform .28s cubic-bezier(.22,1,.36,1),filter .28s ease;
+  transform:translateY(10px);z-index:600;
+  box-shadow:0 0 0 1px rgba(255,255,255,.03),0 24px 64px rgba(0,0,0,.9);backdrop-filter:blur(24px);}
+#panel.show{opacity:1;pointer-events:auto;transform:translateY(0);filter:blur(0);}
+.pc{position:absolute;top:12px;right:13px;width:24px;height:24px;border-radius:50%;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);
+  display:flex;align-items:center;justify-content:center;font-size:12px;color:rgba(255,255,255,.6);cursor:pointer;}
+#panel h4{font-family:'Inter',sans-serif;font-size:18px;font-weight:700;letter-spacing:.5px;margin-bottom:4px;margin-right:32px;line-height:1.2;color:var(--txt);}
+.ps{font-size:10px;color:var(--txt2);line-height:1.55;border-bottom:1px solid rgba(255,255,255,.07);padding-bottom:9px;margin-bottom:9px;}
+.pd{display:block;margin-top:4px;font-size:9px;color:rgba(255,255,255,.3);line-height:1.5;}
+.fg{margin-bottom:10px;}
+.fd{font-family:'DM Mono',monospace;font-size:7.5px;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:5px;display:flex;align-items:center;gap:5px;color:var(--txt2);}
+.fi{font-size:10.5px;color:rgba(255,255,255,.65);padding:4px 0 4px 10px;border-left:1.5px solid rgba(0,200,212,.3);margin-bottom:2px;line-height:1.35;}
+.cs{display:inline-block;margin-top:5px;padding:4px 12px;border-radius:4px;font-family:'DM Mono',monospace;font-size:8px;letter-spacing:2px;background:rgba(0,200,212,.1);color:var(--cyan);border:1px solid rgba(0,200,212,.3);}
+/* Cross-section button */
+.xsect-btn{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:8px 14px;
+  border-radius:8px;cursor:pointer;font-family:'DM Mono',monospace;font-size:8px;letter-spacing:1.5px;
+  text-transform:uppercase;background:rgba(0,200,212,.12);color:var(--cyan);
+  border:1px solid rgba(0,200,212,.35);transition:all .2s;}
+.xsect-btn:hover,.xsect-btn:active{background:rgba(0,200,212,.22);border-color:rgba(0,200,212,.7);}
+
+/* ─── Cross-section view ─── */
+/* When active: stage snaps to side view, info card slides in from right */
+#xsectCard{
+  position:fixed;
+  /* Desktop/landscape: right side, vertically centred */
+  top:50%;right:-38vw;transform:translateY(-50%);
+  z-index:700;
+  width:clamp(180px,26vw,300px);
+  max-height:72vh;overflow-y:auto;
+  background:rgba(8,16,34,.96);border:1px solid rgba(0,200,212,.25);
+  border-radius:12px;padding:12px 14px;
+  box-shadow:-4px 0 24px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.03);
+  backdrop-filter:blur(22px);
+  transition:right .5s cubic-bezier(.22,1,.36,1),bottom .5s cubic-bezier(.22,1,.36,1);
+}
+#xsectCard.show{right:8px;}
+/* Mobile portrait: bottom sheet, compact */
+@media(max-width:600px){
+  #xsectCard{
+    width:calc(100vw - 12px);right:-110vw;
+    top:auto;bottom:-60vh;transform:none;
+    max-height:42vh;border-radius:14px 14px 0 0;
+  }
+  #xsectCard.show{right:6px;bottom:70px;}
+}
+/* Tablet portrait */
+@media(min-width:600px) and (max-width:1024px) and (orientation:portrait){
+  #xsectCard{width:38vw;}
+}
+#xsectCard h3{font-family:'Inter',sans-serif;font-size:14px;font-weight:700;color:var(--txt);margin-bottom:2px;}
+#xsectCard .xs-sub{font-family:'DM Mono',monospace;font-size:7.5px;letter-spacing:2px;color:var(--cyan);text-transform:uppercase;margin-bottom:14px;display:block;}
+.xs-layer{margin-bottom:9px;}
+.xs-layer-title{font-family:'DM Mono',monospace;font-size:7px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--txt2);margin-bottom:5px;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,.07);}
+.xs-conn{display:flex;align-items:center;gap:6px;padding:4px 7px;border-radius:5px;
+  background:rgba(255,255,255,.04);margin-bottom:2px;font-size:9.5px;color:rgba(255,255,255,.7);}
+.xs-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.xs-line-anim{width:20px;height:2px;border-radius:1px;flex-shrink:0;
+  background:linear-gradient(90deg,transparent,var(--cyan),transparent);
+  background-size:200% 100%;animation:xsFlow 1s linear infinite;}
+@keyframes xsFlow{from{background-position:100% 0}to{background-position:-100% 0}}
+#xsectClose{position:absolute;top:12px;right:12px;width:26px;height:26px;border-radius:50%;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);
+  display:flex;align-items:center;justify-content:center;font-size:13px;color:rgba(255,255,255,.6);cursor:pointer;}
+/* Cross-layer connection lines SVG */
+#xsLines{
+  position:fixed;inset:0;z-index:695;pointer-events:none;
+  opacity:0;transition:opacity .4s ease;
+}
+#xsLines.show{opacity:1;}
+/* Animated connection line */
+.xs-beam{
+  stroke-dasharray:10 6;
+  animation:beamFlow .9s linear infinite;
+}
+@keyframes beamFlow{
+  from{stroke-dashoffset:48}
+  to{stroke-dashoffset:0}
+}
+/* Hint shown over the 3D view during cross-section mode */
+#xsHint{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);z-index:710;
+  background:rgba(10,20,40,.9);border:1px solid rgba(0,200,212,.2);border-radius:20px;
+  padding:6px 16px;font-family:'DM Mono',monospace;font-size:8px;letter-spacing:1.5px;
+  color:rgba(0,200,212,.8);pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap;}
+#xsHint.show{opacity:1;}
+/* Body class for cross-section mode */
+body.xs-mode #scene{cursor:default;}
+
+/* ─── Visibility panel ─── */
+#vBtn{position:fixed;top:48px;right:68px;z-index:500;background:rgba(13,31,60,.9);
+  border:1px solid rgba(0,200,212,.25);border-radius:20px;padding:5px 12px;
+  font-family:'DM Mono',monospace;font-size:7.5px;letter-spacing:1.5px;color:rgba(255,255,255,.8);cursor:pointer;}
+#vBtn.open,#vBtn:active{color:#fff;border-color:rgba(0,200,212,.7);}
+@media(max-width:700px){#vBtn{right:10px;}}
+#vPanel{position:fixed;top:0;right:-220px;bottom:0;width:210px;z-index:490;
+  background:rgba(13,31,60,.97);border-left:1px solid rgba(0,200,212,.12);
+  padding:56px 14px 80px;transition:right .3s cubic-bezier(.25,.46,.45,.94);backdrop-filter:blur(22px);overflow-y:auto;}
+#vPanel.open{right:0;}
+#vPanel h5{font-family:'DM Mono',monospace;font-size:7.5px;letter-spacing:2.5px;color:rgba(0,200,212,.6);
+  text-transform:uppercase;margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.08);}
+.vi{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06);}
+.vi-lbl{font-size:10.5px;color:rgba(255,255,255,.85);line-height:1.3;}
+.vi-sub{font-size:8px;color:rgba(255,255,255,.3);display:block;margin-top:1px;}
+.tog{width:34px;height:18px;border-radius:9px;cursor:pointer;position:relative;flex-shrink:0;margin-left:8px;transition:background .22s;}
+.tog.on{background:rgba(0,200,212,.6);}.tog.off{background:rgba(255,255,255,.08);}
+.tog::after{content:'';position:absolute;width:12px;height:12px;border-radius:50%;top:2px;background:#fff;transition:left .2s;box-shadow:0 1px 4px rgba(0,0,0,.5);}
+.tog.on::after{left:18px;}.tog.off::after{left:2px;}
+
+/* ─── Animated lines ─── */
+@keyframes dashFlow{from{stroke-dashoffset:40}to{stroke-dashoffset:0}}
+.la{stroke-dasharray:8 12;animation:dashFlow 1.4s linear infinite;}
+.lr{stroke-dasharray:4 14;animation:dashFlow 2.2s linear infinite reverse;opacity:.38;}
+
+/* ─── Entrance ─── */
+@keyframes fadeInUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes scaleIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+#hdr{animation:fadeInUp .6s cubic-bezier(.22,1,.36,1) both;}
+#tabs{animation:fadeInUp .7s .1s cubic-bezier(.22,1,.36,1) both;}
+#scene{animation:scaleIn .9s .05s cubic-bezier(.22,1,.36,1) both;}
+#toolbar,#vBtn{animation:fadeInUp .5s .3s cubic-bezier(.22,1,.36,1) both;}
+
+/* ─── Shimmer ─── */
+@keyframes shimmer{0%,100%{opacity:.3}50%{opacity:.8}}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+#loadShimmer{position:fixed;inset:0;z-index:600;display:flex;align-items:center;justify-content:center;background:var(--bg);transition:opacity .6s ease,visibility .6s ease;}
+#loadShimmer.hidden{opacity:0;pointer-events:none;visibility:hidden;}
+#shCircle{width:min(68vw,68vh);height:min(68vw,68vh);border-radius:50%;border:1.5px solid rgba(0,200,212,.15);animation:shimmer 1.8s ease-in-out infinite;position:relative;display:flex;align-items:center;justify-content:center;}
+#shCircle::after{content:'';position:absolute;inset:-2px;border-radius:50%;border:2px solid transparent;border-top-color:rgba(0,200,212,.7);border-right-color:rgba(0,200,212,.2);animation:spin 1.2s linear infinite;}
+#shInner{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;}
+#shTxt{font-family:'Inter',sans-serif;font-size:clamp(14px,3vw,20px);font-weight:700;letter-spacing:2px;color:rgba(0,200,212,.5);animation:shimmer 1.4s .6s ease-in-out infinite;}
+#shSub{font-family:'DM Mono',monospace;font-size:clamp(7px,1.5vw,9px);letter-spacing:2px;color:rgba(0,200,212,.25);text-transform:uppercase;}
+
+/* ─── Visibility hooks ─── */
+.hide-nodes .g-nodes{display:none;}
+.hide-lines .g-lines{display:none;}
+.hide-sectors .g-sectors{display:none;}
+.hide-labels .g-labels{display:none;}
+.hide-arc .g-arc{display:none;}
+</style>
+</head>
+<body>
+<div id="amb"></div>
+<div id="hdr">
+  <div class="ey">BHP · Operational Risk Management Framework</div>
+  <h1>Archer Enterprise Risk Platform</h1>
+</div>
+
+<div id="toolbar">
+  <div class="tbtn" id="toolPan"><svg viewBox="0 0 24 24"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3"/><circle cx="12" cy="12" r="2"/></svg>PAN</div>
+  <div class="tb-sep"></div>
+  <div class="tbtn" id="toolTiltUp"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="15" rx="9" ry="3.5"/><path d="M3 15c0-4 4-7.5 9-7.5s9 3.5 9 7.5"/><polyline points="9 7.5 12 4 15 7.5"/></svg>TILT↑</div>
+  <div class="tbtn" id="toolTiltDn"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="9" rx="9" ry="3.5"/><path d="M3 9c0 4 4 7.5 9 7.5s9-3.5 9-7.5"/><polyline points="9 16.5 12 20 15 16.5"/></svg>TILT↓</div>
+  <div class="tbtn" id="toolSpinL"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9"/><polyline points="3 7 3 12 8 12"/></svg>SPIN↺</div>
+  <div class="tbtn" id="toolSpinR"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9"/><polyline points="21 7 21 12 16 12"/></svg>SPIN↻</div>
+  <div class="tb-sep"></div>
+  <div class="tbtn" id="toolZoomIn"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="16" y1="16" x2="21" y2="21"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>ZOOM+</div>
+  <div class="tbtn" id="toolZoomOut"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="16" y1="16" x2="21" y2="21"/><line x1="8" y1="11" x2="14" y2="11"/></svg>ZOOM−</div>
+  <div class="tb-sep"></div>
+  <div class="tbtn" id="toolReset"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9 9 0 0 0-6.4 2.6L3 8"/><polyline points="3 3 3 8 8 8"/></svg>RESET</div>
+</div>
+
+<div id="hint">DRAG · PAN &nbsp;·&nbsp; SHIFT+DRAG · ROTATE &nbsp;·&nbsp; SCROLL · ZOOM</div>
+<button id="vBtn">⋮ SHOW</button>
+<div id="scene"><div id="stage"></div></div>
+<div id="panel"></div>
+
+<!-- Cross-section info card (slides in from right) -->
+<div id="xsectCard">
+  <div id="xsectClose">✕</div>
+  <h3 id="xsTitle"></h3>
+  <span class="xs-sub" id="xsSub"></span>
+  <div id="xsContent"></div>
+</div>
+<!-- Cross-layer connection lines (shown in XS mode) -->
+<svg id="xsLines" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%"></svg>
+<!-- Hint overlay during cross-section mode -->
+<div id="xsHint">SIDE VIEW · TAP DIAGRAM TO ROTATE · ✕ TO EXIT</div>
+
+<div id="vPanel">
+  <h5>Visibility</h5>
+  <div class="vi"><div class="vi-lbl">Node Boxes<span class="vi-sub">System cards</span></div><div class="tog on" data-key="nodes"></div></div>
+  <div class="vi"><div class="vi-lbl">Connectors<span class="vi-sub">Arrow lines</span></div><div class="tog on" data-key="lines"></div></div>
+  <div class="vi"><div class="vi-lbl">Sector Fills<span class="vi-sub">Quadrant colours</span></div><div class="tog on" data-key="sectors"></div></div>
+  <div class="vi"><div class="vi-lbl">PDCA Labels<span class="vi-sub">Plan · Do · Check · Act</span></div><div class="tog on" data-key="labels"></div></div>
+  <div class="vi"><div class="vi-lbl">Arc Label<span class="vi-sub">Layer ring text</span></div><div class="tog on" data-key="arc"></div></div>
+  <div class="vi"><div class="vi-lbl">Cross-layer Lines<span class="vi-sub">Intra-layer connections</span></div><div class="tog on" data-key="xslines"></div></div>
+</div>
+<div id="tabs">
+  <div class="tab on"  data-layer="0">Layer 1<br>Systems</div>
+  <div class="tab off" data-layer="1">Layer 2<br>Process</div>
+  <div class="tab off" data-layer="2">Layer 3<br>People</div>
+</div>
+<div id="loadShimmer">
+  <div id="shCircle"><div id="shInner"><div id="shTxt">ARCHER IRM</div><div id="shSub">BHP · Loading</div></div></div>
+</div>
+
+<script>
+'use strict';
+const NS='http://www.w3.org/2000/svg';
+/* Wider disc — 1560×1560 virtual canvas (+30%) */
+const S=2000,CX=1000,CY=1000;
+const iR=263,gR=304,n1R=464,n2R=644,oR=728,arcR=874;
+const GAP=80;
+
+const RAD=d=>d*Math.PI/180;
+const PT=(r,d)=>[CX+r*Math.cos(RAD(d)),CY+r*Math.sin(RAD(d))];
+
+/* ── Colour palette ── */
+const Co={
+  plan:'#1a5fb4', planT:'#5ba3f5',
+  do:'#0d7a6e',   doT:'#2dd4bf',
+  check:'#4a3580',checkT:'#a78bfa',
+  act:'#7a3b1e',  actT:'#fb923c',
+  cyan:'#00c8d4', white:'#f0f4ff'
+};
+
+const LC=[Co.cyan,'#2d7dd2','#4a3580'];
+const LG=['0,200,212','45,125,210','74,53,128'];
+const LN=['SYSTEMS','PROCESS','PEOPLE'];
+
+/* Cross-section connection data — what connects each system across layers */
+const XSECT={
+  'Documentum and Tempo':{
+    process:['Standards Management Process','Document Control Process'],
+    people:['Document Controllers','Engineering Leads']
+  },
+  'Safety in Design':{
+    process:['Design Review Process','SiD Assurance Process'],
+    people:['Design Engineers','Safety Specialists']
+  },
+  'Drawing Management':{
+    process:['Engineering Change Process','Drawing Approval Process'],
+    people:['Engineering Leads','Drafters']
+  },
+  'MoC Platform':{
+    process:['Management of Change Process','Risk Assessment Process'],
+    people:['Change Owners','Site Safety Managers']
+  },
+  'Risk Assessments':{
+    process:['Risk Assessment Process','HEMP Process'],
+    people:['Risk Owners','Facilitators']
+  },
+  'Asset Management Planning':{
+    process:['Asset Planning Process','Maintenance Planning Process'],
+    people:['Asset Managers','Maintenance Planners']
+  },
+  'Sphera':{
+    process:['Chemical Management Process','Hazard Register Process'],
+    people:['HSEC Advisors','Chemical Managers']
+  },
+  'Work Management (SAP)':{
+    process:['Work Order Management','Corrective Maintenance Process'],
+    people:['Work Planners','Supervisors']
+  },
+  'Digital Permitting':{
+    process:['Permit to Work Process','Isolation Management Process'],
+    people:['Permit Coordinators','Isolating Authorities']
+  },
+  'Operator Task Tools':{
+    process:['Operational Readiness Process','Task Execution Process'],
+    people:['Operators','Field Supervisors']
+  },
+  'Task Based Risk Execution':{
+    process:['Pre-Task Risk Assessment Process','Take 5 Process'],
+    people:['Frontline Workers','Field Supervisors']
+  },
+  'AMS Audit':{
+    process:['Internal Audit Process','Compliance Assessment Process'],
+    people:['Internal Auditors','Audit Managers']
+  },
+  'iAuditor':{
+    process:['Inspection Process','Field Verification Process'],
+    people:['Field Leaders','CCOs']
+  },
+  'Field Leadership':{
+    process:['Field Leadership Process','CCO Verification Process','PTC Process'],
+    people:['Critical Control Owners','Line Supervisors','Senior Leaders']
+  },
+  'Event Management System':{
+    process:['Incident Reporting Process','Investigation Process','Safety Learning Process'],
+    people:['Incident Investigators','Safety Advisors','Site Managers']
+  },
+  'Asset Integrity Systems':{
+    process:['Asset Integrity Process','Inspection Management Process'],
+    people:['Asset Integrity Engineers','Reliability Engineers']
+  },
+  'Work Management':{
+    process:['Corrective Action Process','Action Close-out Process'],
+    people:['Action Owners','Supervisors']
+  }
+};
+
+const QS=[
+  {id:'plan',lbl:'PLAN',sub:'Design & Planning',s:180,e:270,c:Co.plan,tc:Co.planT,
+   desc:'Defines how work should be performed safely through standards, engineering, and risk-informed planning.',
+   out:['Control requirements','Risk scenarios','Performance standards'],
+   in_:['Updated procedures','Control design inputs','Operational risk context changes'],
+   nodes:[
+    {l:['Documentum','and Tempo'],r:n1R,d:195},
+    {l:['Safety in','Design'],r:n1R,d:225},
+    {l:['Drawing','Management'],r:n1R,d:255},
+    {l:['Sphera'],r:n2R,d:191,s1:1},
+    {l:['Asset Management','Planning'],r:n2R,d:213},
+    {l:['Risk Assessments'],r:n2R,d:236,s1:1},
+    {l:['MoC Platform'],r:n2R,d:258,s1:1},
+   ]},
+  {id:'do',lbl:'DO',sub:'Critical Control Implementation',s:270,e:360,c:Co.do,tc:Co.doT,
+   desc:'Critical controls implemented in the field — task execution, digital permitting, and operational work.',
+   out:['Control requirements','Task-based safeguards','Critical control expectations'],
+   in_:['Control execution data','Work completion signals','Control verification inputs'],
+   nodes:[
+    {l:['Work Management','(SAP)'],r:n1R,d:290},
+    {l:['Digital','Permitting'],r:n1R,d:326},
+    {l:['Operator Task','Tools'],r:n2R,d:290},
+    {l:['Task Based Risk','Execution'],r:n2R,d:332,tbre:1},
+   ]},
+  {id:'check',lbl:'CHECK',sub:'Assurance & Monitoring',s:0,e:90,c:Co.check,tc:Co.checkT,
+   desc:'Verifies whether controls are present, operating and effective across the organisation.',
+   out:['Control frameworks','Control testing requirements','Control ownership info'],
+   in_:['Control effectiveness results','Assurance findings','Verification outcomes'],
+   nodes:[
+    {l:['AMS Audit'],r:n1R,d:30,s1:1},
+    {l:['TBRE'],r:n1R,d:68,tbre:1},
+    {l:['iAuditor'],r:n2R,d:15,s1:1},
+    {l:['Field Leadership'],r:n2R,d:55,fl:1},
+   ]},
+  {id:'act',lbl:'ACT',sub:'Response & Improvement',s:90,e:180,c:Co.act,tc:Co.actT,
+   desc:'Captures learnings from operational events and drives control improvement through corrective actions.',
+   out:['Control expectations','Risk definitions'],
+   in_:['Incident learnings','Control failures identified','Remediation actions','Updated risk insights'],
+   nodes:[
+    {l:['Event Management','System'],r:n1R,d:108},
+    {l:['Asset Integrity','Systems'],r:n1R,d:140},
+    {l:['Work Management'],r:n1R,d:167,s1:1},
+   ]},
+];
+
+const ARCHER=[
+  'Material Risks','Critical Controls &','Performance Standards',
+  'Risk & Control Owners','Global Minimum Requirements',
+  'REs, CETs, Issues &','Remediations',
+];
+
+function E(tag,a,txt){
+  const e=document.createElementNS(NS,tag);
+  if(a)for(const k in a)e.setAttribute(k,a[k]);
+  if(txt!=null)e.textContent=txt;
+  return e;
+}
+function secPath(ri,ro,s,ev){
+  const[xi0,yi0]=PT(ri,s),[xi1,yi1]=PT(ri,ev);
+  const[xo0,yo0]=PT(ro,s),[xo1,yo1]=PT(ro,ev);
+  return `M${xo0},${yo0} A${ro},${ro} 0 0 1 ${xo1},${yo1} L${xi1},${yi1} A${ri},${ri} 0 0 0 ${xi0},${yi0} Z`;
+}
+
+function buildSVG(li){
+  const full=(li===0);
+  const sv=E('svg',{id:'svg'+li,viewBox:`0 0 ${S} ${S}`,xmlns:NS,
+    style:'display:block;overflow:hidden;shape-rendering:geometricPrecision;text-rendering:optimizeLegibility;'});
+  const df=E('defs'); sv.appendChild(df);
+
+  const cl=E('clipPath',{id:'cp'+li});
+  cl.appendChild(E('circle',{cx:CX,cy:CY,r:CX-2}));
+  df.appendChild(cl);
+
+  if(full){
+    QS.forEach(q=>{
+      ['o','r'].forEach(t=>{
+        const m=E('marker',{id:`mh${li}${q.id}${t}`,markerWidth:'6',markerHeight:'6',refX:'5.5',refY:'3',orient:'auto'});
+        m.appendChild(E('path',{d:'M0,0.5 L5.5,3 L0,5.5 Z',fill:q.c,opacity:t==='o'?'0.85':'0.35'}));
+        df.appendChild(m);
+      });
+      const mc=E('marker',{id:`mhc${li}${q.id}`,markerWidth:'6',markerHeight:'6',refX:'5.5',refY:'3',orient:'auto'});
+      mc.appendChild(E('path',{d:'M0,0.5 L5.5,3 L0,5.5 Z',fill:q.c,opacity:'0.45'}));
+      df.appendChild(mc);
+    });
+  }
+
+  /* Filters */
+  // gf filter removed — rasterises in 3D context causing blur
+
+  /* Gradients */
+  const bgG=E('radialGradient',{id:'bgG'+li,cx:'50%',cy:'50%',r:'50%'});
+  bgG.innerHTML='<stop offset="0%" stop-color="#0d1f3c"/><stop offset="70%" stop-color="#091528"/><stop offset="100%" stop-color="#060e1a"/>';
+  df.appendChild(bgG);
+  const cenG=E('radialGradient',{id:'cenG'+li,cx:'50%',cy:'50%',r:'50%'});
+  cenG.innerHTML='<stop offset="0%" stop-color="#112244"/><stop offset="55%" stop-color="#0a1830"/><stop offset="100%" stop-color="#060e1a"/>';
+  df.appendChild(cenG);
+
+  const sOp=full?[0.01,0.12,0.22]:[0.005,0.08,0.16];
+  QS.forEach(q=>{
+    const h=q.c.replace('#','');
+    const r=parseInt(h.slice(0,2),16),g2=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);
+    const sg=E('radialGradient',{id:`sg${li}${q.id}`,gradientUnits:'userSpaceOnUse',cx:CX,cy:CY,r:oR});
+    sg.innerHTML=`<stop offset="3%" stop-color="rgb(${r},${g2},${b})" stop-opacity="${sOp[0]}"/>
+      <stop offset="65%" stop-color="rgb(${r},${g2},${b})" stop-opacity="${sOp[1]}"/>
+      <stop offset="100%" stop-color="rgb(${r},${g2},${b})" stop-opacity="${sOp[2]}"/>`;
+    df.appendChild(sg);
+  });
+  df.appendChild(E('path',{id:'ap'+li,d:`M ${CX-arcR},${CY} A ${arcR},${arcR} 0 0 1 ${CX+arcR},${CY}`,fill:'none'}));
+
+  const gA=E('g',{'clip-path':'url(#cp'+li+')'}); sv.appendChild(gA);
+  gA.appendChild(E('circle',{cx:CX,cy:CY,r:CX-2,fill:'url(#bgG'+li+')'}));
+
+  /* Subtle grid rings */
+  [gR,n1R-30,n2R-24,oR+18].forEach(r=>gA.appendChild(E('circle',{cx:CX,cy:CY,r,fill:'none',stroke:'rgba(0,200,212,0.04)','stroke-width':'1','stroke-dasharray':'4 16'})));
+
+  /* Stars */
+  const gs=E('g',{class:'g-labels',opacity:'0.5'});
+  let seed=li*997+17;
+  const rnd=()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296;};
+  for(let i=0;i<80;i++){
+    const sx=rnd()*S,sy=rnd()*S,dd=Math.hypot(sx-CX,sy-CY);
+    if(dd>244&&dd<678)gs.appendChild(E('circle',{cx:sx,cy:sy,r:(rnd()*.9+.2).toFixed(1),fill:'#d0e8ff',opacity:(rnd()*.2+.04).toFixed(2)}));
+  }
+  gA.appendChild(gs);
+
+  /* Sectors */
+  const gSec=E('g',{id:'gSec'+li,class:'g-sectors'}); gA.appendChild(gSec);
+  [0,90,180,270].forEach(d=>{
+    const[x1,y1]=PT(gR,d),[x2,y2]=PT(oR+20,d);
+    gSec.appendChild(E('line',{x1,y1,x2,y2,stroke:'rgba(0,200,212,0.06)','stroke-width':'1.2'}));
+  });
+  QS.forEach(q=>gSec.appendChild(E('path',{
+    d:secPath(gR,oR,q.s,q.e),fill:`url(#sg${li}${q.id})`,
+    stroke:q.c,'stroke-width':'0.8','stroke-opacity':full?'0.2':'0.07',
+    'data-type':'sector','data-qid':q.id,cursor:'pointer'})));
+
+  if(full){
+    const gLin=E('g',{class:'g-lines'}); gA.appendChild(gLin);
+    const gNod=E('g',{class:'g-nodes'}); gA.appendChild(gNod);
+
+    QS.forEach(q=>{
+      const qLin=E('g',{'data-qid':q.id}); gLin.appendChild(qLin);
+
+      q.nodes.filter(nd=>!nd.skip).forEach(nd=>{
+        const perp=nd.d+90;
+        const op=Math.cos(RAD(perp))*3.6,oq2=Math.sin(RAD(perp))*3.6;
+        const[sx2,sy2]=PT(gR+8,nd.d),[ex,ey]=PT(nd.r-41,nd.d);
+        const lbl=nd.tbre?'Task Based Risk Execution':(nd.fl?'Field Leadership':nd.l.join(' '));
+        /* Glow halo */
+        qLin.appendChild(E('line',{x1:sx2+op,y1:sy2+oq2,x2:ex+op,y2:ey+oq2,
+          stroke:q.c,'stroke-width':'4','stroke-opacity':'0.08','pointer-events':'none'}));
+        /* Main line */
+        qLin.appendChild(E('line',{x1:sx2+op,y1:sy2+oq2,x2:ex+op,y2:ey+oq2,
+          stroke:q.c,'stroke-width':'2','stroke-opacity':'0.7','marker-end':`url(#mh${li}${q.id}o)`,
+          class:'la','data-type':'arrow','data-qid':q.id,'data-lbl':lbl,cursor:'pointer'}));
+        /* Return */
+        qLin.appendChild(E('line',{x1:ex-op,y1:ey-oq2,x2:sx2-op,y2:sy2-oq2,
+          stroke:q.c,'stroke-width':'2','stroke-opacity':'0.35','marker-end':`url(#mh${li}${q.id}r)`,
+          class:'lr','data-type':'arrow','data-qid':q.id,'data-lbl':lbl,cursor:'pointer'}));
+      });
+
+      /* PDCA outer arc */
+      const cr2=oR+41;
+      const[ax0,ay0]=PT(cr2,q.s+10),[ax1,ay1]=PT(cr2,q.e-10);
+      gSec.appendChild(E('path',{d:`M${ax0},${ay0} A${cr2},${cr2} 0 0 1 ${ax1},${ay1}`,
+        fill:'none',stroke:q.c,'stroke-width':'2.5','stroke-opacity':'0.28','stroke-dasharray':'6 12',
+        'marker-end':`url(#mhc${li}${q.id})`}));
+
+      /* Node boxes */
+      q.nodes.filter(nd=>!nd.skip).forEach(nd=>{
+        const[nx,ny]=PT(nd.r,nd.d);
+        const lbl=nd.tbre?'Task Based Risk Execution':(nd.fl?'Field Leadership':nd.l.join(' '));
+        const ng=E('g',{class:'node-g',cursor:'pointer',
+          'data-type':'node','data-qid':q.id,'data-lbl':lbl,'pointer-events':'all'});
+
+        /* ── Box styling: MS Fabric-inspired clean cards ── */
+        const pad=16; // extra padding per side for wider boxes
+
+        if(nd.tbre){
+          const BW=200+pad*2,BH=122;
+          /* Glow border */
+          ng.appendChild(E('rect',{x:nx-BW/2-3,y:ny-BH/2-3,width:BW+6,height:BH+6,rx:'13',
+            fill:'none',stroke:q.c,'stroke-width':'1.5','stroke-opacity':'0.3','pointer-events':'none'}));
+          /* Body */
+          ng.appendChild(E('rect',{x:nx-BW/2,y:ny-BH/2,width:BW,height:BH,rx:'10',
+            fill:'#0d1f3c',stroke:q.c,'stroke-width':'0.8','stroke-opacity':'0.5','pointer-events':'none'}));
+          /* Header strip */
+          ng.appendChild(E('rect',{x:nx-BW/2,y:ny-BH/2,width:BW,height:28,rx:'10',
+            fill:q.c,opacity:'0.15','pointer-events':'none'}));
+          const tt=E('text',{x:nx,y:ny-BH/2+14,fill:q.tc,'font-family':"'Inter',sans-serif",'font-size':'11','font-weight':'600','text-anchor':'middle','dominant-baseline':'middle','pointer-events':'none'});
+          tt.textContent='Task Based Risk Execution'; ng.appendChild(tt);
+          const items=(nd.tbre&&q.id==='check')
+            ?['Standardised Work','SAP','Inspection Systems']
+            :['Standardised Work','SAP','Inspection Systems'];
+          items.forEach((s,i)=>{
+            const yt=ny-BH/2+40+i*22;
+            ng.appendChild(E('circle',{cx:nx-BW/2+14,cy:yt,r:'3',fill:q.c,opacity:'0.6','pointer-events':'none'}));
+            const st=E('text',{x:nx-BW/2+24,y:yt,fill:'rgba(255,255,255,0.6)','font-family':"'Inter',sans-serif",'font-size':'9.5','dominant-baseline':'middle','pointer-events':'none'});
+            st.textContent=s; ng.appendChild(st);
+          });
+          /* Hit rect */
+          ng.appendChild(E('rect',{x:nx-BW/2-3,y:ny-BH/2-3,width:BW+6,height:BH+6,rx:'13',
+            fill:'transparent','pointer-events':'all','data-type':'node','data-qid':q.id,'data-lbl':lbl}));
+        } else if(nd.fl){
+          /* Field Leadership special box with sub-dots */
+          const BW=190+pad*2,BH=110;
+          ng.appendChild(E('rect',{x:nx-BW/2-3,y:ny-BH/2-3,width:BW+6,height:BH+6,rx:'13',
+            fill:'none',stroke:q.c,'stroke-width':'1.5','stroke-opacity':'0.3','pointer-events':'none'}));
+          ng.appendChild(E('rect',{x:nx-BW/2,y:ny-BH/2,width:BW,height:BH,rx:'10',
+            fill:'#0d1f3c',stroke:q.c,'stroke-width':'0.8','stroke-opacity':'0.5','pointer-events':'none'}));
+          ng.appendChild(E('rect',{x:nx-BW/2,y:ny-BH/2,width:BW,height:28,rx:'10',
+            fill:q.c,opacity:'0.15','pointer-events':'none'}));
+          const tt=E('text',{x:nx,y:ny-BH/2+14,fill:q.tc,'font-family':"'Inter',sans-serif",'font-size':'11','font-weight':'600','text-anchor':'middle','dominant-baseline':'middle','pointer-events':'none'});
+          tt.textContent='Field Leadership'; ng.appendChild(tt);
+          ['CCOs','Layered Audits','PTCs'].forEach((s,i)=>{
+            const yt=ny-BH/2+40+i*22;
+            ng.appendChild(E('circle',{cx:nx-BW/2+14,cy:yt,r:'3',fill:q.c,opacity:'0.6','pointer-events':'none'}));
+            const st=E('text',{x:nx-BW/2+24,y:yt,fill:'rgba(255,255,255,0.6)','font-family':"'Inter',sans-serif",'font-size':'9.5','dominant-baseline':'middle','pointer-events':'none'});
+            st.textContent=s; ng.appendChild(st);
+          });
+          ng.appendChild(E('rect',{x:nx-BW/2-3,y:ny-BH/2-3,width:BW+6,height:BH+6,rx:'13',
+            fill:'transparent','pointer-events':'all','data-type':'node','data-qid':q.id,'data-lbl':lbl}));
+        } else if(nd.s1){
+          /* Single-line label */
+          const BW=165+pad*2,BH=40;
+          ng.appendChild(E('rect',{x:nx-BW/2-2,y:ny-BH/2-2,width:BW+4,height:BH+4,rx:'10',
+            fill:'none',stroke:q.c,'stroke-width':'1.2','stroke-opacity':'0.25','pointer-events':'none'}));
+          ng.appendChild(E('rect',{x:nx-BW/2,y:ny-BH/2,width:BW,height:BH,rx:'8',
+            fill:'#0d1f3c',stroke:q.c,'stroke-width':'0.8','stroke-opacity':'0.45','pointer-events':'none'}));
+          /* Colour accent left bar */
+          ng.appendChild(E('rect',{x:nx-BW/2,y:ny-BH/2,width:4,height:BH,rx:'2',
+            fill:q.c,opacity:'0.7','pointer-events':'none'}));
+          const t=E('text',{x:nx+2,y:ny,fill:q.tc,'font-family':"'Inter',sans-serif",'font-size':'11.5','font-weight':'600','text-anchor':'middle','dominant-baseline':'middle','pointer-events':'none'});
+          t.textContent=nd.l[0]; ng.appendChild(t);
+          ng.appendChild(E('rect',{x:nx-BW/2-2,y:ny-BH/2-2,width:BW+4,height:BH+4,rx:'10',
+            fill:'transparent','pointer-events':'all','data-type':'node','data-qid':q.id,'data-lbl':lbl}));
+        } else {
+          /* Standard 2-line box */
+          const BW=172+pad*2,BH=60;
+          ng.appendChild(E('rect',{x:nx-BW/2-2,y:ny-BH/2-2,width:BW+4,height:BH+4,rx:'11',
+            fill:'none',stroke:q.c,'stroke-width':'1.2','stroke-opacity':'0.25','pointer-events':'none'}));
+          ng.appendChild(E('rect',{x:nx-BW/2,y:ny-BH/2,width:BW,height:BH,rx:'9',
+            fill:'#0d1f3c',stroke:q.c,'stroke-width':'0.8','stroke-opacity':'0.45','pointer-events':'none'}));
+          /* Colour accent left bar */
+          ng.appendChild(E('rect',{x:nx-BW/2,y:ny-BH/2,width:4,height:BH,rx:'2',
+            fill:q.c,opacity:'0.7','pointer-events':'none'}));
+          const t1=E('text',{x:nx+2,y:ny-11,fill:q.tc,'font-family':"'Inter',sans-serif",'font-size':'11.5','font-weight':'600','text-anchor':'middle','dominant-baseline':'middle','pointer-events':'none'});
+          t1.textContent=nd.l[0]; ng.appendChild(t1);
+          const t2=E('text',{x:nx+2,y:ny+11,fill:'rgba(255,255,255,0.5)','font-family':"'Inter',sans-serif",'font-size':'10.5','text-anchor':'middle','dominant-baseline':'middle','pointer-events':'none'});
+          t2.textContent=nd.l[1]||''; ng.appendChild(t2);
+          ng.appendChild(E('rect',{x:nx-BW/2-2,y:ny-BH/2-2,width:BW+4,height:BH+4,rx:'11',
+            fill:'transparent','pointer-events':'all','data-type':'node','data-qid':q.id,'data-lbl':lbl}));
+        }
+        gNod.appendChild(ng);
+      });
+    });
+  }
+
+  gSec.appendChild(E('circle',{cx:CX,cy:CY,r:oR+21,fill:'none',stroke:'rgba(0,200,212,0.07)','stroke-width':'1'}));
+
+  /* Labels */
+  const lOp=full?['0.85','0.4']:['0.55','0.25'];
+  const gLbl=E('g',{class:'g-labels'}); gA.appendChild(gLbl);
+  QS.forEach(q=>{
+    const bis=(q.s+q.e)/2,[lx,ly]=PT(oR+78,bis),below=ly>CY,yO=below?-23:18;
+    gLbl.appendChild(E('text',{x:lx,y:ly+yO,fill:q.c,'font-family':"'Bebas Neue',sans-serif",
+      'font-size':'67','letter-spacing':'5','text-anchor':'middle','dominant-baseline':'middle',
+      opacity:'0.05','pointer-events':'none'},q.lbl));
+    gLbl.appendChild(E('text',{x:lx,y:ly+yO,fill:q.c,'font-family':"'Bebas Neue',sans-serif",
+      'font-size':'67','letter-spacing':'5','text-anchor':'middle','dominant-baseline':'middle',
+      opacity:lOp[0],'pointer-events':'none'},q.lbl));
+    gLbl.appendChild(E('text',{x:lx,y:ly+yO+(below?-38:36),fill:q.tc,'font-family':"'Inter',sans-serif",
+      'font-size':'17','font-weight':'400','letter-spacing':'0.5','text-anchor':'middle','dominant-baseline':'middle',
+      opacity:lOp[1],'pointer-events':'none'},q.sub));
+  });
+
+  /* Arc layer name — big white */
+  const gArc=E('g',{class:'g-arc'}); gA.appendChild(gArc);
+  const arcOp=full?['0.06','0.9']:['0.02','0.22'];
+  arcOp.forEach((op,fi)=>{
+    const at=E('text',{'pointer-events':'none'});
+    const tp=E('textPath',{href:'#ap'+li,startOffset:'50%'});
+    tp.setAttribute('font-family',"'Bebas Neue',sans-serif");
+    tp.setAttribute('font-size','42');
+    tp.setAttribute('letter-spacing','12');
+    tp.setAttribute('fill','#ffffff');
+    tp.setAttribute('text-anchor','middle');
+    tp.setAttribute('opacity',op);
+    tp.textContent=LN[li]; at.appendChild(tp); gArc.appendChild(at);
+  });
+
+  /* Center */
+  const gCen=E('g'); gA.appendChild(gCen);
+  // Center glow via gradient only (no filter)
+  gCen.appendChild(E('circle',{cx:CX,cy:CY,r:iR+32,fill:'none',stroke:`rgba(${LG[li]},0.06)`,'stroke-width':'32'}));
+  gCen.appendChild(E('circle',{cx:CX,cy:CY,r:iR,fill:'url(#cenG'+li+')'}));
+  gCen.appendChild(E('circle',{cx:CX,cy:CY,r:iR,fill:'none',stroke:LC[li],'stroke-width':'2','stroke-opacity':'0.7'}));
+  gCen.appendChild(E('circle',{cx:CX,cy:CY,r:iR+6,fill:'none',stroke:LC[li],'stroke-width':'0.6','stroke-opacity':'0.15'}));
+
+  if(li===0){
+    [0,1].forEach(pp=>{
+      const pu=E('circle',{cx:CX,cy:CY,r:iR,fill:'none',stroke:pp===0?Co.cyan:'#2d7dd2','stroke-width':'1.5',opacity:'0'});
+      pu.innerHTML=`<animate attributeName="r" values="${iR};${iR+55+pp*25};${iR}" dur="${5+pp*2}s" begin="${pp*2.5}s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="${.15-pp*.04};0;${.15-pp*.04}" dur="${5+pp*2}s" begin="${pp*2.5}s" repeatCount="indefinite"/>`;
+      gCen.appendChild(pu);
+    });
+  }
+
+  const T=(txt,x,y,a)=>{
+    const e=E('text',{x,y,'text-anchor':'middle','dominant-baseline':'middle','pointer-events':'none',...a});
+    e.textContent=txt; gCen.appendChild(e);
+  };
+
+  T('ARCHER ENTERPRISE',CX,CY-187,{fill:'#f0f4ff','font-family':"'Inter',sans-serif",'font-size':'28','font-weight':'700','letter-spacing':'1'});
+  T('RISK PLATFORM',CX,CY-154,{fill:'#f0f4ff','font-family':"'Inter',sans-serif",'font-size':'28','font-weight':'700','letter-spacing':'1'});
+  gCen.appendChild(E('line',{x1:CX-96,y1:CY-135,x2:CX+96,y2:CY-135,stroke:'rgba(0,200,212,0.2)','stroke-width':'0.8','pointer-events':'none'}));
+  T('Source of truth for risk &',CX,CY-114,{fill:'rgba(255,255,255,0.7)','font-family':"'Inter',sans-serif",'font-size':'15','font-style':'italic'});
+  T('control architecture.',CX,CY-94,{fill:'rgba(255,255,255,0.7)','font-family':"'Inter',sans-serif",'font-size':'15','font-style':'italic'});
+  gCen.appendChild(E('line',{x1:CX-96,y1:CY-74,x2:CX+96,y2:CY-74,stroke:'rgba(0,200,212,0.1)','stroke-width':'0.6','pointer-events':'none'}));
+
+  const itemX=CX-79;
+  ARCHER.forEach((t,idx)=>{
+    const y=CY-54+idx*26;
+    gCen.appendChild(E('circle',{cx:itemX-12,cy:y,r:'3',fill:Co.cyan,opacity:'0.65','pointer-events':'none'}));
+    const te=E('text',{x:itemX,y,fill:'rgba(255,255,255,0.85)','font-family':"'Inter',sans-serif",'font-size':'16','font-weight':'400','dominant-baseline':'middle','pointer-events':'none'});
+    te.textContent=t; gCen.appendChild(te);
+  });
+
+  gCen.appendChild(E('circle',{cx:CX,cy:CY,r:iR,fill:'transparent','data-type':'center',cursor:'pointer'}));
+  return sv;
+}
+
+/* ══════════════════════════════════════
+   BUILD DISCS
+══════════════════════════════════════ */
+const stage=document.getElementById('stage');
+const discWraps=[],discSVGs=[];
+
+
+for(let i=0;i<3;i++){
+  const w=document.createElement('div');
+  w.className='dw'; w.dataset.layer=i;
+  w.style.transformStyle='preserve-3d';
+
+  const svg=buildSVG(i);
+  w.appendChild(svg);
+  stage.appendChild(w);
+  discWraps.push(w); discSVGs.push(svg);
+}
+
+/* ══════════════════════════════════════
+   SIZING
+══════════════════════════════════════ */
+let DISC=600;
+const RES=4; // SVG renders at 4× for crisp 3D — scale(0.25) brings to display size
+
+function setSVGs(){
+  // Each SVG renders at px×px pixels (4× oversampled for GPU texture sharpness)
+  // CSS scale(1/RES) shrinks it back to DISC visual size — downscale = always crisp
+  // Zoom is implemented by changing DISC directly so SVG pixel budget grows with zoom
+  const px=Math.round(DISC*RES);
+  discWraps.forEach((w,i)=>{
+    const sv=discSVGs[i];
+    sv.setAttribute('width',px); sv.setAttribute('height',px);
+    sv.setAttribute('viewBox',`0 0 ${S} ${S}`);
+    sv.style.cssText=`width:${px}px;height:${px}px;`+
+      `left:${-px/2}px;top:${-px/2}px;`+
+      `transform:scale(${1/RES});transform-origin:center center;`+
+      `border-radius:50%;overflow:hidden;display:block;position:absolute;`+
+      `shape-rendering:geometricPrecision;text-rendering:optimizeLegibility;`;
+  });
+}
+
+function setSize(){
+  const vw=window.innerWidth,vh=window.innerHeight;
+  const toolW=vw>700?72:0,hdrH=46,tabH=64;
+  DISC=Math.min(vw-toolW,vh-hdrH-tabH,1100); DISC=Math.max(DISC,260);
+  _baseDISC=DISC; setSVGs();
+}
+
+/* ══════════════════════════════════════
+   STAGE STATE
+══════════════════════════════════════ */
+let al=0,rotX=22,rotZ=0,panX=0,panY=0,zoom=1;
+const ZP=[0,-GAP,-GAP*2],SO=[1.05,.91,.79],OV=[1,.55,.30];
+
+function layoutDiscs(){
+  discWraps.forEach((w,i)=>{
+    const off=(i-al+3)%3;
+    w.style.opacity=String(OV[off]);
+    w.style.transition='opacity .6s ease';
+    w.classList.remove('front','mid','back');
+    w.classList.add(off===0?'front':off===1?'mid':'back');
+    w.style.transform=`translateZ(${ZP[off]}px)`;
+  });
+  setSVGs(); // ensure SVG sizes correct after layer switch
+}
+function applyStage(instant){
+  // NO scale() in stage transform — zoom implemented via DISC resize
+  // This keeps SVG pixel budget proportional to display size → always crisp
+  const tr=`translateX(-50%) translateY(-50%) translateX(${panX}px) translateY(${panY}px) rotateX(${rotX}deg) rotateZ(${rotZ}deg)`;
+  if(instant){stage.style.transition='none';stage.style.transform=tr;requestAnimationFrame(()=>stage.style.transition='');}
+  else stage.style.transform=tr;
+  // Zoom is applied by updating DISC and resizing SVGs
+  DISC=Math.round(_baseDISC*zoom);
+  setSVGs();
+}
+let _baseDISC=600;
+function resetView(instant){rotX=22;rotZ=0;panX=0;panY=0;zoom=1;DISC=_baseDISC;setSVGs();applyStage(instant);}
+function init(){setSize();layoutDiscs();resetView(true);}  // applySVGSizes called by layoutDiscs
+init();
+window.addEventListener('resize',()=>{setSize();layoutDiscs();resetView(true);});
+
+function switchLayer(idx){
+  if(idx===al)return;
+  const fwd=idx>al; closePanel();
+  zoom*=fwd?1.3:.75;
+  stage.style.transition='transform .3s cubic-bezier(.4,0,.6,1)';
+  applyStage();
+  setTimeout(()=>{
+    al=idx;layoutDiscs();zoom=1;
+    stage.style.transition='transform .4s cubic-bezier(.22,1,.36,1)';
+    applyStage();
+    setTimeout(()=>stage.style.transition='',420);
+    updateTabs();if(idx>0)showLayerPanel(idx);
+  },270);
+}
+function updateTabs(){
+  document.querySelectorAll('.tab').forEach(t=>{
+    t.classList.toggle('on',+t.dataset.layer===al);
+    t.classList.toggle('off',+t.dataset.layer!==al);
+  });
+}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  switchLayer(+t.dataset.layer);
+  t.classList.remove('bounce');void t.offsetWidth;t.classList.add('bounce');
+  setTimeout(()=>t.classList.remove('bounce'),400);
+}));
+discWraps.forEach((w,i)=>w.addEventListener('click',e=>{if(i!==al){switchLayer(i);e.stopPropagation();}}));
+
+/* ══════════════════════════════════════
+   GESTURES
+══════════════════════════════════════ */
+const scene=document.getElementById('scene');
+let ivelX=0,ivelY=0,iId=null;
+function stopInertia(){if(iId){cancelAnimationFrame(iId);iId=null;}ivelX=0;ivelY=0;}
+function startInertia(){
+  if(iId)cancelAnimationFrame(iId);
+  const step=()=>{if(Math.abs(ivelX)<.06&&Math.abs(ivelY)<.06){iId=null;return;}
+    panX+=ivelX;panY+=ivelY;ivelX*=.88;ivelY*=.88;applyStage(true);iId=requestAnimationFrame(step);};
+  iId=requestAnimationFrame(step);
+}
+let t1=null,t2=null,moved=false,sPX=0,sPY=0,sRX=0,sRZ=0,sZ=1,sMX=0,sMY=0,sDist=0,lastTX=0,lastTY=0,lastTT=0;
+const tdist=(a,b)=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+const tmid=(a,b)=>[(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2];
+scene.addEventListener('touchstart',e=>{
+  e.preventDefault();stopInertia();moved=false;
+  const ts=[...e.touches];
+  if(ts.length===1){t1=ts[0];t2=null;sMX=ts[0].clientX;sMY=ts[0].clientY;sPX=panX;sPY=panY;lastTX=sMX;lastTY=sMY;lastTT=Date.now();}
+  else if(ts.length>=2){t1=null;t2=ts[1];sRX=rotX;sRZ=rotZ;sZ=zoom;sDist=tdist(ts[0],ts[1]);const mm=tmid(ts[0],ts[1]);sMX=mm[0];sMY=mm[1];}
+},{passive:false});
+scene.addEventListener('touchmove',e=>{
+  e.preventDefault();moved=true;const ts=[...e.touches];
+  if(ts.length===1&&t1&&!t2){
+    panX=sPX+(ts[0].clientX-sMX);panY=sPY+(ts[0].clientY-sMY);
+    const now=Date.now(),dt=now-lastTT||16;
+    ivelX=(ts[0].clientX-lastTX)/dt*16;ivelY=(ts[0].clientY-lastTY)/dt*16;
+    lastTX=ts[0].clientX;lastTY=ts[0].clientY;lastTT=now;applyStage(true);
+  }else if(ts.length>=2&&!t1){
+    const a=ts[0],b=ts[1],mm=tmid(a,b);
+    rotX=Math.max(-88,Math.min(88,sRX+(mm[1]-sMY)*.36));
+    rotZ=sRZ+(mm[0]-sMX)*.24;
+    zoom=Math.max(.4,Math.min(3,sZ*(tdist(a,b)/sDist)));applyStage(true);
+  }
+},{passive:false});
+scene.addEventListener('touchend',e=>{
+  e.preventDefault();const ts=[...e.touches];
+  if(ts.length===0&&!moved&&e.changedTouches.length===1)
+    handleTap(e.changedTouches[0].clientX,e.changedTouches[0].clientY,e.changedTouches[0].target);
+  if(ts.length===0&&moved&&!t2)startInertia();
+  if(ts.length<2)t2=null;if(ts.length===0)t1=null;
+},{passive:false});
+let mDn=false,mMv=false,mSX=0,mSY=0,mSPX=0,mSPY=0,mSRX=0,mSRZ=0;
+scene.addEventListener('mousedown',e=>{mDn=true;mMv=false;stopInertia();mSX=e.clientX;mSY=e.clientY;if(e.shiftKey){mSRX=rotX;mSRZ=rotZ;}else{mSPX=panX;mSPY=panY;}});
+window.addEventListener('mousemove',e=>{if(!mDn)return;mMv=true;if(e.shiftKey){rotX=Math.max(-88,Math.min(88,mSRX+(e.clientY-mSY)*.34));rotZ=mSRZ+(e.clientX-mSX)*.23;applyStage(true);}else{panX=mSPX+(e.clientX-mSX);panY=mSPY+(e.clientY-mSY);applyStage(true);}});
+window.addEventListener('mouseup',e=>{if(!mMv)handleTap(e.clientX,e.clientY,e.target);mDn=false;});
+scene.addEventListener('wheel',e=>{
+  e.preventDefault();const f=e.deltaY<0?1.09:.92;
+  const dx=e.clientX-window.innerWidth/2,dy=e.clientY-window.innerHeight/2;
+  panX=(panX-dx)*f+dx;panY=(panY-dy)*f+dy;
+  zoom=Math.max(.4,Math.min(3,zoom*f));
+  applyStage(true);
+},{passive:false});
+
+/* ══════════════════════════════════════
+   NODE LIFT
+══════════════════════════════════════ */
+let liftedNode=null;
+function liftNode(ng){
+  if(liftedNode&&liftedNode!==ng)liftedNode.classList.remove('lifted');
+  if(liftedNode===ng){ng.classList.remove('lifted');liftedNode=null;return;}
+  ng.classList.add('lifted');liftedNode=ng;
+}
+function clearNodeLift(){if(liftedNode){liftedNode.classList.remove('lifted');liftedNode=null;}}
+
+/* ══════════════════════════════════════
+   QUADRANT HIGHLIGHT
+══════════════════════════════════════ */
+let liftedQ=null;
+function liftQuadrant(qid){
+  liftedQ=qid;
+  document.querySelectorAll('#gSec0 path[data-type="sector"]').forEach(s=>{
+    const isQ=s.getAttribute('data-qid')===qid;
+    s.style.opacity=isQ?'1':'0.15';
+    s.style.filter=isQ?'brightness(1.7) saturate(1.2)':'brightness(0.3)';
+    s.style.transition='opacity .28s,filter .28s';
+  });
+}
+function clearLift(){
+  liftedQ=null;
+  document.querySelectorAll('#gSec0 path[data-type="sector"]').forEach(s=>{s.style.opacity='';s.style.filter='';s.style.transition='';});
+  clearNodeLift();
+}
+
+/* ══════════════════════════════════════
+   CROSS-SECTION VIEW
+══════════════════════════════════════ */
+/* Cross-section state */
+let xsActive=false, xsPreRotX=22, xsPreRotZ=0, xsPrePanX=0, xsPrePanY=0, xsPreZoom=1, xsPreDISC=600;
+const XS_ROTX=78; // near-edge-on view showing all 3 discs
+
+function showCrossSection(lbl,qid,nodeR,nodeD){
+  const q=QS.find(q=>q.id===qid)||QS[0];
+  const data=XSECT[lbl]||{process:['Details being populated'],people:['Details being populated']};
+
+  // Populate card
+  document.getElementById('xsTitle').textContent=lbl;
+  document.getElementById('xsSub').textContent='Cross-layer connections';
+  const content=document.getElementById('xsContent');
+  content.innerHTML=`
+    <div class="xs-layer">
+      <div class="xs-layer-title" style="color:${q.tc}">◈ Systems Layer (current)</div>
+      <div class="xs-conn" style="border-left:3px solid ${q.c}">
+        <div class="xs-dot" style="background:${q.c}"></div>
+        <span style="font-weight:600">${lbl}</span>
+        <div class="xs-line-anim" style="margin-left:auto"></div>
+      </div>
+    </div>
+    <div class="xs-layer">
+      <div class="xs-layer-title">◇ Process Layer — connected processes</div>
+      ${data.process.map(p=>`
+        <div class="xs-conn">
+          <div class="xs-dot" style="background:#2d7dd2"></div>
+          <span>${p}</span>
+          <div class="xs-line-anim" style="margin-left:auto;background:linear-gradient(90deg,transparent,#2d7dd2,transparent);background-size:200% 100%;"></div>
+        </div>`).join('')}
+    </div>
+    <div class="xs-layer">
+      <div class="xs-layer-title">◇ People Layer — connected roles</div>
+      ${data.people.map(p=>`
+        <div class="xs-conn">
+          <div class="xs-dot" style="background:#a78bfa"></div>
+          <span>${p}</span>
+          <div class="xs-line-anim" style="margin-left:auto;background:linear-gradient(90deg,transparent,#a78bfa,transparent);background-size:200% 100%;"></div>
+        </div>`).join('')}
+    </div>
+    <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.07);">
+      <div style="font-size:9px;color:rgba(255,255,255,.3);font-style:italic;margin-bottom:8px;">Cross-layer animation map · Phase 2</div>
+      <span class="cs" style="cursor:pointer" onclick="exitCrossSection()">← Back to layer view</span>
+    </div>`;
+
+  // Save current view state
+  if(!xsActive){
+    xsPreRotX=rotX; xsPreRotZ=rotZ; xsPrePanX=panX; xsPrePanY=panY; xsPreZoom=zoom; xsPreDISC=_baseDISC;
+  }
+  xsActive=true;
+  document.body.classList.add('xs-mode');
+
+  // Snap to side view: rotX→78° shows discs edge-on, shift left to make room for card
+  const isPortrait = window.innerWidth < 600;
+  const targetPanX = isPortrait ? 0 : -window.innerWidth * 0.14;
+  const targetPanY = isPortrait ? -window.innerHeight * 0.08 : 0;
+  rotX=XS_ROTX; rotZ=0; panX=targetPanX; panY=targetPanY; zoom=0.8; DISC=Math.round(_baseDISC*0.8); setSVGs();
+  stage.style.transition='transform .6s cubic-bezier(.22,1,.36,1)';
+  applyStage();
+  setTimeout(()=>stage.style.transition='',640);
+
+  // Show card + hint
+  document.getElementById('xsectCard').classList.add('show');
+  document.getElementById('xsHint').classList.add('show');
+
+  // Close main panel (node panel) but keep lift
+  panel.className=''; aP=null;
+  // Draw connection lines
+  drawXSLines(lbl,qid,nodeR||n1R,nodeD||0);
+}
+
+function exitCrossSection(){
+  if(!xsActive) return;
+  xsActive=false;
+  document.body.classList.remove('xs-mode');
+  rotX=xsPreRotX; rotZ=xsPreRotZ; panX=xsPrePanX; panY=xsPrePanY; zoom=xsPreZoom; _baseDISC=xsPreDISC; DISC=Math.round(_baseDISC*zoom); setSVGs();
+  stage.style.transition='transform .55s cubic-bezier(.22,1,.36,1)';
+  applyStage();
+  setTimeout(()=>stage.style.transition='',580);
+  document.getElementById('xsectCard').classList.remove('show');
+  document.getElementById('xsHint').classList.remove('show');
+  clearXSLines();
+  clearLift();
+}
+
+document.getElementById('xsectClose').addEventListener('click', exitCrossSection);
+
+/* ── Draw cross-layer connection lines ── */
+let xsLinesVisible=true;
+
+function drawXSLines(lbl,qid,nodeR,nodeD){
+  const xsSvg=document.getElementById('xsLines');
+  xsSvg.innerHTML='';
+  if(!xsLinesVisible) return;
+  const q=QS.find(q=>q.id===qid)||QS[0];
+  const data=XSECT[lbl]||{process:[],people:[]};
+  const NS='http://www.w3.org/2000/svg';
+  const mk=(tag,a,anim)=>{
+    const e=document.createElementNS(NS,tag);
+    Object.entries(a).forEach(([k,v])=>e.setAttribute(k,String(v)));
+    if(anim)e.style.animationDelay=anim+'s';
+    return e;
+  };
+
+  // Wait for CSS transition to fully settle (transition is 600ms)
+  setTimeout(()=>{
+    // Use actual SVG bounding rects — reliable on all screen sizes
+    const r0=discSVGs[0].getBoundingClientRect();
+    const r1=discSVGs[1].getBoundingClientRect();
+    const r2=discSVGs[2].getBoundingClientRect();
+
+    // Centers of each disc on screen
+    const cx0=(r0.left+r0.right)/2, cy0=(r0.top+r0.bottom)/2;
+    const cx1=(r1.left+r1.right)/2, cy1=(r1.top+r1.bottom)/2;
+    const cx2=(r2.left+r2.right)/2, cy2=(r2.top+r2.bottom)/2;
+
+    // If discs are not separated (still animating or view not tilted enough),
+    // fall back to estimated positions
+    const W=window.innerWidth, H=window.innerHeight;
+    const gapEst=GAP*0.7;
+    const gapPx = Math.abs(cy1-cy0)>5 ? Math.abs(cy1-cy0) : gapEst;
+    const ys = [y0, y0+gapPx, y0+gapPx*2];
+    // Project node SVG position to screen coordinates
+    // Node is at SVG coords PT(nodeR, nodeD) = (CX + nodeR*cos(d), CY + nodeR*sin(d))
+    // Map SVG coords → CSS coords → screen coords
+    const nSVGx = CX + (nodeR||n1R)*Math.cos((nodeD||0)*Math.PI/180);
+    const nSVGy = CY + (nodeR||n1R)*Math.sin((nodeD||0)*Math.PI/180);
+    // SVG is rendered at px=DISC*RES and displayed at DISC (scale 1/RES)
+    // CSS position of point: (nSVGx/S)*DISC - DISC/2 relative to disc center
+    const discCX = (r0.left+r0.right)/2;
+    const discCY = (r0.top+r0.bottom)/2;
+    const nCSSx = (nSVGx/S)*((r0.right-r0.left)) + r0.left;
+    const nCSSy = (nSVGy/S)*((r0.bottom-r0.top)) + r0.top;
+    // When tilted 78deg, the Y coordinate is compressed by cos(78deg)=0.208
+    // Use disc center X, but project Y toward disc center (foreshortening)
+    const lineX = nCSSx;
+    const nodeScreenY = discCY + (nCSSy - discCY) * Math.cos(XS_ROTX*Math.PI/180);
+
+    // Card anchor
+    const card=document.getElementById('xsectCard').getBoundingClientRect();
+    const isMobile=W<600;
+    // On mobile card is at bottom — connect to top-left corner of card
+    const cardAX = isMobile ? card.left+16 : card.left-8;
+    const cardAY = isMobile ? card.top+16  : (card.top+card.bottom)/2;
+
+    const colours=[q.c,'#2d7dd2','#a78bfa'];
+    const layerLabels=[
+      lbl,
+      data.process[0]||'Process layer',
+      data.people[0]||'People layer'
+    ];
+    const badgeLabels=['SYSTEMS','PROCESS','PEOPLE'];
+
+    // ── Ghost spine (static background line) ──
+    xsSvg.appendChild(mk('line',{
+      x1:lineX,y1:ys[0],x2:lineX,y2:ys[2],
+      stroke:'rgba(255,255,255,0.08)','stroke-width':'2'
+    }));
+
+    // ── Animated flowing segments between each layer ──
+    [0,1].forEach(i=>{
+      xsSvg.appendChild(mk('line',{
+        x1:lineX,y1:ys[i],x2:lineX,y2:ys[i+1],
+        stroke:colours[i+1],'stroke-width':'2.5','stroke-opacity':'0.65',
+        class:'xs-beam'
+      },i*0.35));
+    });
+
+    // ── Node at each disc ──
+    ys.forEach((y,i)=>{
+      // Pulse ring
+      xsSvg.appendChild(mk('circle',{
+        cx:lineX,cy:y,r:'12',
+        fill:'none',stroke:colours[i],'stroke-width':'1','stroke-opacity':'0.2'
+      }));
+      // Main dot
+      xsSvg.appendChild(mk('circle',{
+        cx:lineX,cy:y,r:'6',fill:colours[i],opacity:'0.92'
+      }));
+      // Horizontal tick left
+      xsSvg.appendChild(mk('line',{
+        x1:lineX-8,y1:y,x2:lineX-28,y2:y,
+        stroke:colours[i],'stroke-width':'1.5','stroke-opacity':'0.45','stroke-dasharray':'3 3'
+      }));
+      // Connected item label (left)
+      const lx=lineX-34;
+      const txt=layerLabels[i]?(layerLabels[i].length>22?layerLabels[i].slice(0,20)+'…':layerLabels[i]):'';
+      const tl=mk('text',{
+        x:lx,y:y,fill:colours[i],
+        'font-family':"'Inter',sans-serif",'font-size':'10.5','font-weight':'500',
+        'text-anchor':'end','dominant-baseline':'middle',opacity:'0.88'
+      });
+      tl.textContent=txt;
+      xsSvg.appendChild(tl);
+      // Badge right
+      const tr=mk('text',{
+        x:lineX+18,y:y,fill:colours[i],
+        'font-family':"'DM Mono',monospace",'font-size':'7.5','letter-spacing':'1.2',
+        'dominant-baseline':'middle',opacity:'0.55'
+      });
+      tr.textContent=badgeLabels[i];
+      xsSvg.appendChild(tr);
+    });
+
+    // ── Beam from top node to card ──
+    xsSvg.appendChild(mk('line',{
+      x1:lineX,y1:ys[0],x2:cardAX,y2:cardAY,
+      stroke:q.c,'stroke-width':'1.5','stroke-opacity':'0.55','stroke-dasharray':'6 4',
+      class:'xs-beam'
+    }));
+    xsSvg.appendChild(mk('circle',{cx:cardAX,cy:cardAY,r:'4',fill:q.c,opacity:'0.75'}));
+
+    xsSvg.classList.add('show');
+  }, 800);
+}
+
+function clearXSLines(){
+  const svg=document.getElementById('xsLines');
+  svg.classList.remove('show');
+  setTimeout(()=>svg.innerHTML='',400);
+}
+
+/* Visibility toggle for XS lines */
+document.querySelectorAll('.tog[data-key="xslines"]').forEach(tog=>{
+  tog.addEventListener('click',()=>{
+    xsLinesVisible=tog.classList.contains('on');
+    const svg=document.getElementById('xsLines');
+    if(!xsLinesVisible)svg.classList.remove('show');
+  });
+});
+
+// Touching the diagram during XS mode allows rotation (don't exit)
+// But tapping empty space exits
+scene.addEventListener('click', e=>{
+  if(xsActive && e.target===document.getElementById('mainsvg'))exitCrossSection();
+},true);
+
+/* ══════════════════════════════════════
+   PANELS
+══════════════════════════════════════ */
+const panel=document.getElementById('panel');
+let aP=null;
+function closePanel(){aP=null;panel.className='';clearLift();}
+function showPanel(html,bc){panel.className='show';panel.style.borderColor=bc;panel.innerHTML=html;panel.querySelector('.pc')?.addEventListener('click',closePanel);}
+
+function qPanel(q){
+  const k='q:'+q.id;if(aP===k){closePanel();return;}aP=k;
+  liftQuadrant(q.id);
+  showPanel(`<div class="pc">✕</div><h4 style="color:${q.tc}">${q.lbl}</h4>
+    <div class="ps">${q.sub}<span class="pd">${q.desc}</span></div>
+    <div class="fg"><div class="fd" style="color:${q.tc}">→ Archer IRM Sends</div>${q.out.map(f=>`<div class="fi" style="border-color:${q.c}55">${f}</div>`).join('')}</div>
+    <div class="fg"><div class="fd" style="color:${q.tc}">← Archer IRM Receives</div>${q.in_.map(f=>`<div class="fi" style="border-color:${q.c}55">${f}</div>`).join('')}</div>`,q.c+'44');
+}
+function aPanel(qid,lbl){
+  const q=QS.find(q=>q.id===qid)||QS[0];
+  const k='a:'+lbl;if(aP===k){closePanel();return;}aP=k;
+  showPanel(`<div class="pc">✕</div><h4 style="color:${q.tc}">${lbl}</h4>
+    <div class="ps">Bidirectional data flow · ${q.sub}</div>
+    <div class="fi" style="border-color:${q.c}55">Data mapping and integration specification being developed.</div>
+    <div style="margin-top:8px"><span class="cs">✦ Coming Soon</span></div>`,q.c+'44');
+}
+function nPanel(qid,lbl,ng,nodeR,nodeD){
+  const q=QS.find(q=>q.id===qid)||QS[0];
+  const k='n:'+lbl;if(aP===k){closePanel();return;}aP=k;
+  liftNode(ng);
+  // Store node position for cross-section lines
+  ng._nodeR=nodeR; ng._nodeD=nodeD;
+  showPanel(`<div class="pc">✕</div><h4 style="color:${q.tc}">${lbl}</h4>
+    <div class="ps">System · ${q.sub}<span class="pd">Exchanges risk and control data with Archer IRM in the ${q.lbl} phase of the PDCA cycle.</span></div>
+    <div class="fi" style="border-color:${q.c}55">Integration, ownership and data field mappings being populated.</div>
+    <div style="margin-top:10px;display:flex;gap:8px;">
+      <span class="cs">✦ Coming Soon</span>
+      <span class="xsect-btn" onclick="showCrossSection('${lbl.replace(/'/g,"\\'")}','${qid}',liftedNode?liftedNode._nodeR:n1R,liftedNode?liftedNode._nodeD:0)">⊞ Cross-layer view</span>
+    </div>`,q.c+'44');
+}
+function cPanel(){
+  const k='c';if(aP===k){closePanel();return;}aP=k;
+  showPanel(`<div class="pc">✕</div><h4 style="color:${Co.cyan}">ARCHER IRM</h4>
+    <div class="ps">Risk & Control Architecture — Source of Truth<span class="pd">The authoritative repository governing risk definitions, critical controls, ownership, and remediation workflows across BHP's operational risk management framework.</span></div>
+    <div class="fg"><div class="fd">Core Contents</div>${['Material Risks','Critical Controls & Performance Standards','Risk & Control Owners','Global Minimum Requirements','REs, CETs, Issues & Remediations'].map(f=>`<div class="fi">${f}</div>`).join('')}</div>`,Co.cyan+'44');
+}
+function showLayerPanel(idx){
+  const lc=LC[idx],ln=['Systems','Process','People'];
+  showPanel(`<div class="pc">✕</div><h4 style="color:${lc}">Layer ${idx+1} · ${ln[idx]}</h4>
+    <div class="ps">This layer maps ${ln[idx].toLowerCase()} elements across the PDCA risk management cycle.</div>
+    <div class="fi">Content for the ${ln[idx]} dimension will be populated in a future session.</div>
+    <div style="margin-top:8px"><span class="cs">✦ Coming Soon</span></div>`,lc+'44');
+}
+function handleTap(cx,cy,target){
+  let el=target;
+  while(el&&el!==document.body){
+    const dt=el.dataset&&el.dataset.type;
+    if(dt){
+      if(dt==='sector'){const q=QS.find(q=>q.id===el.dataset.qid);if(q)qPanel(q);return;}
+      if(dt==='arrow'){aPanel(el.dataset.qid,el.dataset.lbl);return;}
+      if(dt==='node'){let ng=el;while(ng&&!ng.classList?.contains('node-g'))ng=ng.parentElement;
+        // Find node data for position
+        const qid=el.dataset.qid,lbl=el.dataset.lbl;
+        const qd=QS.find(q=>q.id===qid);
+        const nd=qd?.nodes.find(n=>n.l.join(' ')===lbl||
+          (n.tbre&&lbl==='Task Based Risk Execution')||
+          (n.fl&&lbl==='Field Leadership'));
+        nPanel(qid,lbl,ng,nd?.r||n1R,nd?.d||0);return;}
+      if(dt==='center'){cPanel();return;}
+    }
+    el=el.parentElement;
+  }
+  closePanel();
+}
+
+/* ══════════════════════════════════════
+   TOOLBAR
+══════════════════════════════════════ */
+function toolAct(id){const b=document.getElementById(id);if(!b)return;b.classList.add('act');setTimeout(()=>b.classList.remove('act'),300);}
+function smoothStage(fn){fn();setSVGs();stage.style.transition='transform .36s cubic-bezier(.22,1,.36,1)';applyStage();setTimeout(()=>stage.style.transition='',380);}
+document.getElementById('toolTiltUp')?.addEventListener('click',()=>{toolAct('toolTiltUp');smoothStage(()=>rotX=Math.max(-88,rotX-12));});
+document.getElementById('toolTiltDn')?.addEventListener('click',()=>{toolAct('toolTiltDn');smoothStage(()=>rotX=Math.min(88,rotX+12));});
+document.getElementById('toolSpinL')?.addEventListener('click',()=>{toolAct('toolSpinL');smoothStage(()=>rotZ-=15);});
+document.getElementById('toolSpinR')?.addEventListener('click',()=>{toolAct('toolSpinR');smoothStage(()=>rotZ+=15);});
+document.getElementById('toolZoomIn')?.addEventListener('click',()=>{toolAct('toolZoomIn');smoothStage(()=>zoom=Math.min(3,zoom*1.28));});
+document.getElementById('toolZoomOut')?.addEventListener('click',()=>{toolAct('toolZoomOut');smoothStage(()=>zoom=Math.max(.4,zoom*.78));});
+document.getElementById('toolReset')?.addEventListener('click',()=>{toolAct('toolReset');stopInertia();closePanel();zoom=1;DISC=_baseDISC;setSVGs();smoothStage(()=>{rotX=22;rotZ=0;panX=0;panY=0;});});
+document.getElementById('toolPan')?.addEventListener('click',()=>{toolAct('toolPan');});
+
+/* Visibility */
+const vBtn=document.getElementById('vBtn'),vPanel=document.getElementById('vPanel');
+vBtn.addEventListener('click',()=>{const o=vPanel.classList.toggle('open');vBtn.classList.toggle('open',o);});
+document.querySelectorAll('.tog').forEach(tog=>{
+  tog.addEventListener('click',()=>{
+    const on=tog.classList.toggle('on');tog.classList.toggle('off',!on);
+    discSVGs.forEach(sv=>sv.classList.toggle('hide-'+tog.dataset.key,!on));
+  });
+});
+
+/* Node hover */
+// Node hover: stroke-opacity change only — no SVG filter (avoids 3D blur)
+discSVGs[0].querySelectorAll('.node-g').forEach(ng=>{
+  const r=ng.querySelectorAll('rect')[1];
+  const on=()=>{if(r){r.setAttribute('stroke-opacity','0.9');r.setAttribute('stroke-width','1.4');}};
+  const off=()=>{if(r){r.setAttribute('stroke-opacity','0.45');r.setAttribute('stroke-width','0.8');}};
+  ng.addEventListener('mouseenter',on);ng.addEventListener('mouseleave',off);
+});
+
+/* Shimmer */
+(function(){
+  const sh=document.getElementById('loadShimmer');
+  const hide=()=>setTimeout(()=>sh.classList.add('hidden'),200);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(hide);
+  else setTimeout(hide,700);
+})();
+</script>
+</body>
+</html>
