@@ -59,12 +59,12 @@ body{font-family:'Inter',sans-serif;user-select:none;}
 #hdr h1{font-family:'Inter',sans-serif;font-size:clamp(11px,1.8vw,16px);font-weight:600;letter-spacing:1px;color:var(--txt);}
 
 /* ─── 3D Scene ─── */
-#scene{position:fixed;inset:0;z-index:1;perspective:1200px;perspective-origin:50% 50%;touch-action:none;cursor:grab;}
+#scene{position:fixed;inset:0;z-index:1;touch-action:none;cursor:grab;}
 #scene:active{cursor:grabbing;}
-#stage{position:absolute;left:50%;top:50%;transform-style:preserve-3d;width:0;height:0;will-change:transform;}
+#stage{position:absolute;left:50%;top:50%;width:0;height:0;}
 
 /* ─── Disc wrapper ─── */
-.dw{position:absolute;transform-style:preserve-3d;transition:opacity .6s ease;will-change:transform;}
+.dw{position:absolute;transition:opacity .6s ease;}
 /* .dw svg properties set directly via JS cssText for full control */
 .dw.front svg{box-shadow:0 0 0 1.5px rgba(0,200,212,.5),0 0 40px rgba(0,200,212,.12),0 20px 80px rgba(0,0,0,.8);}
 .dw.mid   svg{box-shadow:0 8px 30px rgba(0,0,0,.5);}
@@ -770,20 +770,17 @@ for(let i=0;i<3;i++){
    SIZING
 ══════════════════════════════════════ */
 let DISC=600;
-const RES=4; // SVG renders at 4× for crisp 3D — scale(0.25) brings to display size
 
 function setSVGs(){
-  // Each SVG renders at px×px pixels (4× oversampled for GPU texture sharpness)
-  // CSS scale(1/RES) shrinks it back to DISC visual size — downscale = always crisp
-  // Zoom is implemented by changing DISC directly so SVG pixel budget grows with zoom
-  const px=Math.round(DISC*RES);
+  // SVG renders at DISC×DISC — no preserve-3d means no GPU texture angle-blur.
+  // 2D compositor rasterises at DISC×devicePixelRatio physical pixels: always crisp.
+  const px=DISC;
   discWraps.forEach((w,i)=>{
     const sv=discSVGs[i];
     sv.setAttribute('width',px); sv.setAttribute('height',px);
     sv.setAttribute('viewBox',`0 0 ${S} ${S}`);
     sv.style.cssText=`width:${px}px;height:${px}px;`+
       `left:${-px/2}px;top:${-px/2}px;`+
-      `transform:scale(${1/RES});transform-origin:center center;`+
       `border-radius:50%;overflow:hidden;display:block;position:absolute;`+
       `shape-rendering:geometricPrecision;text-rendering:optimizeLegibility;`;
   });
@@ -809,19 +806,38 @@ function layoutDiscs(){
     w.style.transition='opacity .6s ease';
     w.classList.remove('front','mid','back');
     w.classList.add(off===0?'front':off===1?'mid':'back');
-    w.style.transform=`translateZ(${ZP[off]}px)`;
+    w.style.zIndex=String(3-off); // paint order without preserve-3d
   });
-  setSVGs(); // ensure SVG sizes correct after layer switch
+  setSVGs();
 }
+/* setDiscTransition — apply CSS transition string to all disc wrappers */
+function setDiscTransition(tr){discWraps.forEach(w=>w.style.transition=tr);}
+
 function applyStage(instant){
-  // NO scale() in stage transform — zoom implemented via DISC resize
-  // This keeps SVG pixel budget proportional to display size → always crisp
-  const tr=`translateX(-50%) translateY(-50%) translateX(${panX}px) translateY(${panY}px) rotateX(${rotX}deg) rotateZ(${rotZ}deg)`;
-  if(instant){stage.style.transition='none';stage.style.transform=tr;requestAnimationFrame(()=>stage.style.transition='');}
-  else stage.style.transform=tr;
-  // Zoom is applied by updating DISC and resizing SVGs
+  // No preserve-3d: each disc gets a 2D affine matrix computed from the same
+  // perspective projection math.  SVGs composite as flat 2D layers — no GPU
+  // texture is ever sampled at an angle, so they stay sharp at any rotation.
   DISC=Math.round(_baseDISC*zoom);
   setSVGs();
+  const P=1200;
+  const cX=Math.cos(rotX*Math.PI/180),sX=Math.sin(rotX*Math.PI/180);
+  const cZ=Math.cos(rotZ*Math.PI/180),sZ=Math.sin(rotZ*Math.PI/180);
+  discWraps.forEach((w,i)=>{
+    const off=(i-al+3)%3,Z=ZP[off];
+    const wc=P/(P+Z*cX);
+    // 2D affine components of the perspective-projected disc plane
+    const a=cZ*wc, b=sZ*wc, cm=-cX*sZ*wc, d=cX*cZ*wc;
+    // Translation: disc-centre projected onto screen (relative to #stage at W/2,H/2)
+    const e=Z*sX*sZ*wc+panX, f=-Z*sX*cZ*wc+panY;
+    if(instant){
+      const pv=w.style.transition;
+      w.style.transition='none';
+      w.style.transform=`matrix(${a},${b},${cm},${d},${e},${f})`;
+      requestAnimationFrame(()=>w.style.transition=pv);
+    } else {
+      w.style.transform=`matrix(${a},${b},${cm},${d},${e},${f})`;
+    }
+  });
 }
 let _baseDISC=600;
 function resetView(instant){rotX=22;rotZ=0;panX=0;panY=0;zoom=1;DISC=_baseDISC;setSVGs();applyStage(instant);}
@@ -833,13 +849,13 @@ function switchLayer(idx){
   if(idx===al)return;
   const fwd=idx>al; closePanel();
   zoom*=fwd?1.3:.75;
-  stage.style.transition='transform .3s cubic-bezier(.4,0,.6,1)';
+  setDiscTransition('transform .3s cubic-bezier(.4,0,.6,1)');
   applyStage();
   setTimeout(()=>{
     al=idx;layoutDiscs();zoom=1;
-    stage.style.transition='transform .4s cubic-bezier(.22,1,.36,1)';
+    setDiscTransition('transform .4s cubic-bezier(.22,1,.36,1)');
     applyStage();
-    setTimeout(()=>stage.style.transition='',420);
+    setTimeout(()=>setDiscTransition(''),420);
     updateTabs();if(idx>0)showLayerPanel(idx);
   },270);
 }
@@ -999,9 +1015,9 @@ function showCrossSection(lbl,qid,nodeR,nodeD){
   const targetPanX = isPortrait ? 0 : -window.innerWidth * 0.14;
   const targetPanY = isPortrait ? -window.innerHeight * 0.08 : 0;
   rotX=XS_ROTX; rotZ=0; panX=targetPanX; panY=targetPanY; zoom=0.8; DISC=Math.round(_baseDISC*0.8); setSVGs();
-  stage.style.transition='transform .6s cubic-bezier(.22,1,.36,1)';
+  setDiscTransition('transform .6s cubic-bezier(.22,1,.36,1)');
   applyStage();
-  setTimeout(()=>stage.style.transition='',640);
+  setTimeout(()=>setDiscTransition(''),640);
 
   // Show card + hint
   document.getElementById('xsectCard').classList.add('show');
@@ -1018,9 +1034,9 @@ function exitCrossSection(){
   xsActive=false;
   document.body.classList.remove('xs-mode');
   rotX=xsPreRotX; rotZ=xsPreRotZ; panX=xsPrePanX; panY=xsPrePanY; zoom=xsPreZoom; _baseDISC=xsPreDISC; DISC=Math.round(_baseDISC*zoom); setSVGs();
-  stage.style.transition='transform .55s cubic-bezier(.22,1,.36,1)';
+  setDiscTransition('transform .55s cubic-bezier(.22,1,.36,1)');
   applyStage();
-  setTimeout(()=>stage.style.transition='',580);
+  setTimeout(()=>setDiscTransition(''),580);
   document.getElementById('xsectCard').classList.remove('show');
   document.getElementById('xsHint').classList.remove('show');
   clearXSLines();
@@ -1256,7 +1272,7 @@ function handleTap(cx,cy,target){
    TOOLBAR
 ══════════════════════════════════════ */
 function toolAct(id){const b=document.getElementById(id);if(!b)return;b.classList.add('act');setTimeout(()=>b.classList.remove('act'),300);}
-function smoothStage(fn){fn();setSVGs();stage.style.transition='transform .36s cubic-bezier(.22,1,.36,1)';applyStage();setTimeout(()=>stage.style.transition='',380);}
+function smoothStage(fn){fn();setSVGs();setDiscTransition('transform .36s cubic-bezier(.22,1,.36,1)');applyStage();setTimeout(()=>setDiscTransition(''),380);}
 document.getElementById('toolTiltUp')?.addEventListener('click',()=>{toolAct('toolTiltUp');smoothStage(()=>rotX=Math.max(-88,rotX-12));});
 document.getElementById('toolTiltDn')?.addEventListener('click',()=>{toolAct('toolTiltDn');smoothStage(()=>rotX=Math.min(88,rotX+12));});
 document.getElementById('toolSpinL')?.addEventListener('click',()=>{toolAct('toolSpinL');smoothStage(()=>rotZ-=15);});
